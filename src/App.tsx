@@ -4,7 +4,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import MainLayout from './components/layouts/MainLayout'
 import Dashboard from './pages/Dashboard'
 import Home from './pages/Home'
-import Profile from './pages/Profile'
+import ProfilePage from './pages/ProfilePage'
 
 export default function App() {
   return (
@@ -15,7 +15,7 @@ export default function App() {
 
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/profile" element={<Profile />} />
+            <Route path="/profile" element={<ProfilePage />} />
           </Route>
         </Route>
       </Routes>
