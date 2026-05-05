@@ -1,19 +1,24 @@
 
-import './App.css'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import ProtectedRoute from './components/ProtectedRoute'
+import MainLayout from './components/layouts/MainLayout'
+import Dashboard from './pages/Dashboard'
+import Home from './pages/Home'
+import Profile from './pages/Profile'
 
-function App() {
+export default function App() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-900">
-      <div className="rounded-2xl bg-white p-8 shadow-2xl">
-        <h1 className="text-4xl font-bold text-indigo-600 animate-bounce">
-          Tailwind v4 is working! 🚀
-        </h1>
-        <p className="mt-4 text-slate-600">
-          If you see a blue bouncing title on a dark background, the setup is correct.
-        </p>
-      </div>
-    </div>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<MainLayout />}>
+          <Route index element={<Home />} />
+
+          <Route element={<ProtectedRoute />}>
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/profile" element={<Profile />} />
+          </Route>
+        </Route>
+      </Routes>
+    </BrowserRouter>
   )
 }
-
-export default App
