@@ -1,4 +1,4 @@
-import { History, LayoutDashboard, User } from 'lucide-react'
+import { BarChart3, ClipboardCheck, History, LayoutDashboard, User } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import Navbar from '../layout/Navbar'
@@ -64,7 +64,7 @@ export default function MainLayout() {
                       ].join(' ')
                     }
                   >
-                    <History className="h-4 w-4" aria-hidden="true" />
+                    <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
                     Teacher Questions
                   </NavLink>
 
@@ -79,6 +79,32 @@ export default function MainLayout() {
                   >
                     <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
                     Teacher Tests
+                  </NavLink>
+
+                  <NavLink
+                    to="/teacher/manual-checks"
+                    className={({ isActive }) =>
+                      [
+                        'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium',
+                        isActive ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50',
+                      ].join(' ')
+                    }
+                  >
+                    <ClipboardCheck className="h-4 w-4" aria-hidden="true" />
+                    Manual Checks
+                  </NavLink>
+
+                  <NavLink
+                    to="/teacher/analytics"
+                    className={({ isActive }) =>
+                      [
+                        'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium',
+                        isActive ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50',
+                      ].join(' ')
+                    }
+                  >
+                    <BarChart3 className="h-4 w-4" aria-hidden="true" />
+                    Analytics
                   </NavLink>
                 </>
               )}

@@ -31,6 +31,12 @@ export default function Navbar() {
                 <Link to="/teacher/tests" className="hover:text-slate-900">
                   Teacher Tests
                 </Link>
+                <Link to="/teacher/manual-checks" className="hover:text-slate-900">
+                  Manual Checks
+                </Link>
+                <Link to="/teacher/analytics" className="hover:text-slate-900">
+                  Analytics
+                </Link>
               </>
             )}
           </nav>

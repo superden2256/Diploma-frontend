@@ -7,6 +7,8 @@ import HistoryPage from './pages/HistoryPage'
 import Home from './pages/Home'
 import ProfilePage from './pages/ProfilePage'
 import ResultPage from './pages/ResultPage'
+import TeacherAnalyticsPage from './pages/TeacherAnalyticsPage'
+import TeacherManualChecksPage from './pages/TeacherManualChecksPage'
 import TeacherQuestionsPage from './pages/TeacherQuestionsPage'
 import TeacherTestsPage from './pages/TeacherTestsPage'
 
@@ -25,6 +27,8 @@ export default function App() {
             <Route path="/attempts/:attemptId/result" element={<ResultPage />} />
             <Route path="/teacher/questions" element={<TeacherQuestionsPage />} />
             <Route path="/teacher/tests" element={<TeacherTestsPage />} />
+            <Route path="/teacher/manual-checks" element={<TeacherManualChecksPage />} />
+            <Route path="/teacher/analytics" element={<TeacherAnalyticsPage />} />
           </Route>
         </Route>
       </Routes>
