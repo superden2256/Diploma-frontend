@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BookOpen, Mail, Pen, User as UserIcon } from 'lucide-react'
-import { getUserProfile, updateUserProfile, type UserProfile } from '../api/userService'
+import { getUserProfile, updateUserProfile } from '../api/userService'
+import type { UpdateUserProfileRequest } from '../api/types'
 
 function FieldRow({
   icon,
@@ -67,7 +68,7 @@ export default function ProfilePage() {
   }, [profile])
 
   const updateMutation = useMutation({
-    mutationFn: (data: Partial<UserProfile>) => updateUserProfile(data),
+    mutationFn: (data: UpdateUserProfileRequest) => updateUserProfile(data),
     onSuccess: (updated) => {
       queryClient.setQueryData(['userProfile'], updated)
       alert('Profile updated successfully.')

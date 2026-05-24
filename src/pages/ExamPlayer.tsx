@@ -43,7 +43,7 @@ export default function ExamPlayer() {
   const submitMutation = useMutation({
     mutationFn: () => {
       if (!attemptId) throw new Error('Attempt is not initialized.')
-      return submitAttempt(attemptId, answers)
+      return submitAttempt(attemptId)
     },
     onSuccess: (result) => {
       if (!attemptId) return
@@ -115,12 +115,6 @@ export default function ExamPlayer() {
               <div className="truncate text-lg font-semibold text-slate-900">{test.title}</div>
               <div className="mt-2 flex flex-wrap gap-2">
                 <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
-                  {test.category}
-                </span>
-                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
-                  {test.difficulty}
-                </span>
-                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
                   {totalQuestions} questions
                 </span>
               </div>
@@ -154,24 +148,25 @@ export default function ExamPlayer() {
               </div>
 
               <div>
-                <div className="text-base font-semibold text-slate-900">{currentQuestion.text}</div>
+                <div className="text-base font-semibold text-slate-900">{currentQuestion.content}</div>
                 <div className="mt-4 space-y-2">
-                  {currentQuestion.options.map((opt) => {
-                    const checked = answers[currentQuestion.id] === opt.id
+                  {(currentQuestion.options ?? []).map((opt, index) => {
+                    const optionKey = String(index)
+                    const checked = answers[currentQuestion.id] === optionKey
                     return (
                       <label
-                        key={opt.id}
+                        key={optionKey}
                         className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 bg-white p-3 hover:bg-slate-50"
                       >
                         <input
                           type="radio"
                           name={`q-${currentQuestion.id}`}
-                          value={opt.id}
+                          value={optionKey}
                           checked={checked}
                           onChange={() =>
                             setAnswers((prev) => ({
                               ...prev,
-                              [currentQuestion.id]: opt.id,
+                              [currentQuestion.id]: optionKey,
                             }))
                           }
                           className="mt-1"

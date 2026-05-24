@@ -17,7 +17,7 @@ export default function Dashboard() {
 
   const testsQuery = useQuery({
     queryKey: ['tests', page, pageSize],
-    queryFn: () => getTests(page, pageSize),
+    queryFn: () => getTests({ page, size: pageSize }),
     placeholderData: keepPreviousData,
   })
 
@@ -70,10 +70,7 @@ export default function Dashboard() {
                     <div className="truncate text-base font-semibold text-slate-900">{test.title}</div>
                     <div className="mt-2 flex flex-wrap gap-2">
                       <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
-                        {test.category}
-                      </span>
-                      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
-                        {test.difficulty}
+                        {test.questions?.length ?? test.questionIds.length} questions
                       </span>
                     </div>
                   </div>

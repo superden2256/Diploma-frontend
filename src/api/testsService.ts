@@ -1,49 +1,38 @@
 import { axiosInstance } from './axiosInstance'
+import type { PageResponse, TestResponse, UpsertTestRequest } from './types'
 
-export type Difficulty = 'EASY' | 'MEDIUM' | 'HARD' | string
+export type { PageResponse, TestResponse, UpsertTestRequest }
 
-export interface TestSummary {
-  id: string
-  title: string
-  category: string
-  difficulty: Difficulty
+export interface GetTestsParams {
+  page?: number
+  size?: number
+  sortBy?: string
+  direction?: 'ASC' | 'DESC'
 }
 
-export interface TestOption {
-  id: string
-  text: string
-}
-
-export interface TestQuestion {
-  id: string
-  text: string
-  options: TestOption[]
-}
-
-export interface TestDetails extends TestSummary {
-  questions: TestQuestion[]
-}
-
-export interface PageResponse<T> {
-  content: T[]
-  pageNumber: number
-  pageSize: number
-  totalElements: number
-  totalPages: number
-  first?: boolean
-  last?: boolean
-  numberOfElements?: number
-  empty?: boolean
-}
-
-export async function getTests(page: number, size: number): Promise<PageResponse<TestSummary>> {
-  const res = await axiosInstance.get<PageResponse<TestSummary>>('/cms/tests', {
-    params: { page, size },
+export async function getTests(params: GetTestsParams = {}): Promise<PageResponse<TestResponse>> {
+  const { page = 0, size = 10, sortBy = 'id', direction = 'DESC' } = params
+  const res = await axiosInstance.get<PageResponse<TestResponse>>('/cms/tests', {
+    params: { page, size, sortBy, direction },
   })
   return res.data
 }
 
-export async function getTestDetails(testId: string): Promise<TestDetails> {
-  const res = await axiosInstance.get<TestDetails>(`/cms/tests/${encodeURIComponent(testId)}`)
+export async function getTestDetails(testId: string): Promise<TestResponse> {
+  const res = await axiosInstance.get<TestResponse>(`/cms/tests/${encodeURIComponent(testId)}`)
   return res.data
+}
+
+export async function createTest(data: UpsertTestRequest): Promise<TestResponse> {
+  const res = await axiosInstance.post<TestResponse>('/cms/tests', data)
+  return res.data
+}
+
+export async function updateTest(testId: string, data: UpsertTestRequest): Promise<TestResponse> {
+  const res = await axiosInstance.put<TestResponse>(`/cms/tests/${encodeURIComponent(testId)}`, data)
+  return res.data
+}
+
+export async function deleteTest(testId: string): Promise<void> {
+  await axiosInstance.delete(`/cms/tests/${encodeURIComponent(testId)}`)
 }
