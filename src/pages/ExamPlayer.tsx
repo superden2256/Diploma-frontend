@@ -12,6 +12,7 @@ import type { AttemptQuestion, SubmitAnswerRequest } from '../api/types'
 import { getTestDetails } from '../api/testsService'
 
 const ACTIVE_ATTEMPT_PREFIX = 'activeAttempt:'
+const ACTIVE_ATTEMPT_ANSWERS_PREFIX = 'activeAttemptAnswers:'
 const OPEN_ANSWER_DEBOUNCE_MS = 800
 
 type StoredAttempt = {
@@ -20,7 +21,7 @@ type StoredAttempt = {
   expiresAt: string
 }
 
-type AnswersMap = Record<string, string>
+type AnswersMap = Record<string, string[]>
 
 function Spinner() {
   return (
@@ -60,7 +61,7 @@ export default function ExamPlayer() {
   const wasSubmittedRef = useRef(false)
   const autoSubmittedRef = useRef(false)
   const openAnswerTimersRef = useRef<Record<string, number>>({})
-  const lastSubmittedAnswerRef = useRef<Record<string, string | undefined>>({})
+  const lastSubmittedOpenAnswerRef = useRef<Record<string, string | undefined>>({})
 
   const testQuery = useQuery({
     queryKey: ['testDetails', resolvedTestId],
@@ -76,6 +77,7 @@ export default function ExamPlayer() {
       if (resolvedTestId) {
         localStorage.removeItem(`${ACTIVE_ATTEMPT_PREFIX}${resolvedTestId}`)
       }
+      localStorage.removeItem(`${ACTIVE_ATTEMPT_ANSWERS_PREFIX}${result.attemptId}`)
       navigate(`/attempts/${encodeURIComponent(result.attemptId)}/result`, {
         state: { result },
         replace: true,
@@ -108,21 +110,25 @@ export default function ExamPlayer() {
     return Math.round(((questionIndex + 1) / totalQuestions) * 100)
   }, [questionIndex, totalQuestions])
 
+  function persistAnswersToLocalStorage(currentAttemptId: string, nextAnswers: AnswersMap) {
+    localStorage.setItem(`${ACTIVE_ATTEMPT_ANSWERS_PREFIX}${currentAttemptId}`, JSON.stringify(nextAnswers))
+  }
+
   async function persistChoiceAnswer(
     currentAttemptId: string,
     questionId: string,
-    optionValue: string,
+    selectedOptionIds: string[],
   ): Promise<void> {
+    if (selectedOptionIds.length === 0) return
     const payload: SubmitAnswerRequest = {
       questionId,
-      selectedOptionIds: [optionValue],
+      selectedOptionIds,
     }
     await submitAnswer(currentAttemptId, payload)
-    lastSubmittedAnswerRef.current[questionId] = optionValue
   }
 
   async function persistOpenAnswer(currentAttemptId: string, questionId: string, value: string): Promise<void> {
-    const previousSubmitted = lastSubmittedAnswerRef.current[questionId]
+    const previousSubmitted = lastSubmittedOpenAnswerRef.current[questionId]
     if (value === '' && previousSubmitted === '') return
 
     const payload: SubmitAnswerRequest = {
@@ -130,7 +136,7 @@ export default function ExamPlayer() {
       selectedOptionIds: [value],
     }
     await submitAnswer(currentAttemptId, payload)
-    lastSubmittedAnswerRef.current[questionId] = value
+    lastSubmittedOpenAnswerRef.current[questionId] = value
   }
 
   async function submitCurrentAttempt(isAuto = false): Promise<void> {
@@ -232,7 +238,7 @@ export default function ExamPlayer() {
       setAnswers({})
       wasSubmittedRef.current = false
       autoSubmittedRef.current = false
-      lastSubmittedAnswerRef.current = {}
+      lastSubmittedOpenAnswerRef.current = {}
 
       const storageKey = `${ACTIVE_ATTEMPT_PREFIX}${resolvedTestId}`
       let activeAttemptId: string | null = null
@@ -283,6 +289,18 @@ export default function ExamPlayer() {
           expiresAt: attemptQuestions.expiresAt,
         }
         localStorage.setItem(storageKey, JSON.stringify(toStore))
+
+        const answersRaw = localStorage.getItem(`${ACTIVE_ATTEMPT_ANSWERS_PREFIX}${activeAttemptId}`)
+        if (answersRaw) {
+          try {
+            const parsed = JSON.parse(answersRaw) as AnswersMap
+            if (parsed && typeof parsed === 'object') {
+              setAnswers(parsed)
+            }
+          } catch {
+            localStorage.removeItem(`${ACTIVE_ATTEMPT_ANSWERS_PREFIX}${activeAttemptId}`)
+          }
+        }
 
         if (new Date(attemptQuestions.expiresAt).getTime() <= Date.now()) {
           setIsExpired(true)
@@ -343,38 +361,16 @@ export default function ExamPlayer() {
             <div className="min-w-0">
               <div className="truncate text-lg font-semibold text-slate-900">{testQuery.data?.title ?? 'Exam Attempt'}</div>
               <div className="mt-2 flex flex-wrap gap-2">
-                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
-                  {totalQuestions} questions
-                </span>
-                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
-                  Time left: {formatRemaining(remainingMs)}
-                </span>
-                {isExpired && (
-                  <span className="rounded-full bg-rose-100 px-2.5 py-1 text-xs font-medium text-rose-700">
-                    Attempt expired
-                  </span>
-                )}
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{totalQuestions} questions</span>
+                <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">Time left: {formatRemaining(remainingMs)}</span>
+                {isExpired && <span className="rounded-full bg-rose-100 px-2.5 py-1 text-xs font-medium text-rose-700">Attempt expired</span>}
               </div>
             </div>
           </div>
 
-          {answerError && (
-            <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-              {answerError}
-            </div>
-          )}
-
-          {submitError && (
-            <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
-              {submitError}
-            </div>
-          )}
-
-          {autoSubmitError && (
-            <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
-              Auto-submit failed: {autoSubmitError}
-            </div>
-          )}
+          {answerError && <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{answerError}</div>}
+          {submitError && <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{submitError}</div>}
+          {autoSubmitError && <div className="mt-4 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">Auto-submit failed: {autoSubmitError}</div>}
 
           {totalQuestions > 0 && currentQuestion && (
             <div className="mt-6 space-y-6">
@@ -396,26 +392,29 @@ export default function ExamPlayer() {
                   <div className="mt-4 space-y-2">
                     {(currentQuestion.options ?? []).map((opt, index) => {
                       const optionValue = opt.id ?? String(index)
-                      const checked = answers[currentQuestion.id] === optionValue
+                      const selected = answers[currentQuestion.id] ?? []
+                      const checked = selected.includes(optionValue)
                       return (
-                        <label
-                          key={optionValue}
-                          className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 bg-white p-3 hover:bg-slate-50"
-                        >
+                        <label key={optionValue} className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 bg-white p-3 hover:bg-slate-50">
                           <input
-                            type="radio"
-                            name={`q-${currentQuestion.id}`}
+                            type="checkbox"
                             value={optionValue}
                             checked={checked}
                             disabled={controlsDisabled}
-                            onChange={() => {
+                            onChange={(e) => {
                               if (!attemptId) return
                               setAnswerError(null)
-                              setAnswers((prev) => ({
-                                ...prev,
-                                [currentQuestion.id]: optionValue,
-                              }))
-                              void persistChoiceAnswer(attemptId, currentQuestion.id, optionValue).catch((err: unknown) => {
+                              const nextSelected = e.target.checked
+                                ? [...selected, optionValue]
+                                : selected.filter((id) => id !== optionValue)
+                              const deduped = Array.from(new Set(nextSelected))
+                              const nextAnswers = {
+                                ...answers,
+                                [currentQuestion.id]: deduped,
+                              }
+                              setAnswers(nextAnswers)
+                              persistAnswersToLocalStorage(attemptId, nextAnswers)
+                              void persistChoiceAnswer(attemptId, currentQuestion.id, deduped).catch((err: unknown) => {
                                 const message = err instanceof Error ? err.message : 'Failed to save answer.'
                                 setAnswerError(message)
                               })
@@ -431,16 +430,19 @@ export default function ExamPlayer() {
                   <div className="mt-4">
                     <textarea
                       rows={5}
-                      value={answers[currentQuestion.id] ?? ''}
+                      value={(answers[currentQuestion.id] ?? [''])[0] ?? ''}
                       disabled={controlsDisabled}
                       onChange={(e) => {
                         if (!attemptId) return
                         const value = e.target.value
                         setAnswerError(null)
-                        setAnswers((prev) => ({
-                          ...prev,
-                          [currentQuestion.id]: value,
-                        }))
+
+                        const nextAnswers = {
+                          ...answers,
+                          [currentQuestion.id]: [value],
+                        }
+                        setAnswers(nextAnswers)
+                        persistAnswersToLocalStorage(attemptId, nextAnswers)
 
                         const existingTimer = openAnswerTimersRef.current[currentQuestion.id]
                         if (existingTimer) {
@@ -462,43 +464,18 @@ export default function ExamPlayer() {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <button
-                  type="button"
-                  onClick={() => setQuestionIndex((i) => Math.max(0, i - 1))}
-                  disabled={questionIndex === 0 || controlsDisabled}
-                  className="inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-900 hover:bg-slate-50 disabled:opacity-50"
-                >
-                  Previous
-                </button>
+                <button type="button" onClick={() => setQuestionIndex((i) => Math.max(0, i - 1))} disabled={questionIndex === 0 || controlsDisabled} className="inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-900 hover:bg-slate-50 disabled:opacity-50">Previous</button>
 
                 {questionIndex < totalQuestions - 1 ? (
-                  <button
-                    type="button"
-                    onClick={() => setQuestionIndex((i) => Math.min(totalQuestions - 1, i + 1))}
-                    disabled={controlsDisabled}
-                    className="inline-flex items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
-                  >
-                    Next
-                  </button>
+                  <button type="button" onClick={() => setQuestionIndex((i) => Math.min(totalQuestions - 1, i + 1))} disabled={controlsDisabled} className="inline-flex items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50">Next</button>
                 ) : (
-                  <button
-                    type="button"
-                    onClick={() => void submitCurrentAttempt(false)}
-                    disabled={controlsDisabled}
-                    className="inline-flex items-center justify-center rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
-                  >
-                    {submitMutation.isPending ? 'Submitting…' : 'Submit Exam'}
-                  </button>
+                  <button type="button" onClick={() => void submitCurrentAttempt(false)} disabled={controlsDisabled} className="inline-flex items-center justify-center rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50">{submitMutation.isPending ? 'Submitting…' : 'Submit Exam'}</button>
                 )}
               </div>
             </div>
           )}
 
-          {totalQuestions === 0 && (
-            <div className="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">
-              This test has no questions.
-            </div>
-          )}
+          {totalQuestions === 0 && <div className="mt-6 rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-700">This test has no questions.</div>}
         </div>
       )}
     </div>

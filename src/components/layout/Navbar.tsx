@@ -3,23 +3,26 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 
 export default function Navbar() {
-  const { isAuthenticated, user, login, logout } = useAuth()
-  const roles = user?.roles ?? []
-  const isTeacherOrAdmin = roles.includes('TEACHER') || roles.includes('ADMIN')
-  const isAdmin = roles.includes('ADMIN')
+  const { isAuthenticated, user, login, logout, hasRole } = useAuth()
+
+  const isAdmin = hasRole('ADMIN')
+  const isTeacher = hasRole('TEACHER')
+  const isStudent = hasRole('STUDENT')
 
   return (
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4">
         <div className="flex items-center gap-3">
           <Link to="/" className="text-sm font-semibold text-slate-900">
-            EduTest Platform
+            TestNode
           </Link>
           <nav className="hidden items-center gap-3 text-sm text-slate-600 sm:flex">
             <Link to="/" className="hover:text-slate-900">Home</Link>
-            <Link to="/dashboard" className="hover:text-slate-900">Dashboard</Link>
             <Link to="/profile" className="hover:text-slate-900">Profile</Link>
-            {isTeacherOrAdmin && (
+
+            {!isAdmin && isStudent && <Link to="/dashboard" className="hover:text-slate-900">Dashboard</Link>}
+
+            {!isAdmin && isTeacher && (
               <>
                 <Link to="/teacher/questions" className="hover:text-slate-900">Teacher Questions</Link>
                 <Link to="/teacher/tests" className="hover:text-slate-900">Teacher Tests</Link>
@@ -27,6 +30,7 @@ export default function Navbar() {
                 <Link to="/teacher/analytics" className="hover:text-slate-900">Analytics</Link>
               </>
             )}
+
             {isAdmin && <Link to="/admin/import" className="hover:text-slate-900">Admin Import</Link>}
           </nav>
         </div>

@@ -3,10 +3,12 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type Keycloak from 'keycloak-js'
 import { getKeycloak, getKeycloakEnvConfig } from '../api/keycloak'
+import type { KeycloakOnLoad } from '../api/keycloak'
 import { setAuthTokenGetter } from '../api/axiosInstance'
 
 const keycloak = getKeycloak()
 const keycloakEnv = getKeycloakEnvConfig()
+let keycloakInitPromise: Promise<boolean> | null = null
 
 export interface User {
   name: string
@@ -15,6 +17,7 @@ export interface User {
 }
 
 export interface AuthState {
+  authLoading: boolean
   isAuthenticated: boolean
   user: User | null
   token: string | null
@@ -28,8 +31,13 @@ export interface AuthContextValue extends AuthState {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
+function normalizeRole(role: string): string {
+  const normalized = role.trim().toUpperCase()
+  return normalized.startsWith('ROLE_') ? normalized.slice(5) : normalized
+}
+
 function uniqueStrings(values: string[]): string[] {
-  return Array.from(new Set(values)).filter(Boolean)
+  return Array.from(new Set(values.map(normalizeRole))).filter(Boolean)
 }
 
 function getRolesFromTokenParsed(tokenParsed: unknown, clientId: string): string[] {
@@ -77,10 +85,21 @@ async function safeUpdateToken(keycloak: Keycloak): Promise<void> {
   }
 }
 
+function initKeycloakOnce(onLoad: KeycloakOnLoad): Promise<boolean> {
+  if (!keycloakInitPromise) {
+    keycloakInitPromise = keycloak.init({
+      onLoad,
+      pkceMethod: 'S256',
+      checkLoginIframe: false,
+    })
+  }
+  return keycloakInitPromise
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const { clientId, onLoad } = keycloakEnv
-  const [isReady, setIsReady] = useState(false)
   const [state, setState] = useState<AuthState>({
+    authLoading: true,
     isAuthenticated: false,
     user: null,
     token: null,
@@ -97,6 +116,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let cancelled = false
+    let interval: number | null = null
 
     const syncStateFromKeycloak = () => {
       const token = keycloak.token ?? null
@@ -104,7 +124,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const user = token ? buildUserFromTokenParsed(keycloak.tokenParsed, clientId) : null
 
       if (!cancelled) {
-        setState({ isAuthenticated, user, token })
+        setState((prev) => ({ ...prev, isAuthenticated, user, token }))
       }
     }
 
@@ -117,24 +137,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     ;(async () => {
       try {
-        await keycloak.init({
-          onLoad,
-          pkceMethod: 'S256',
-          checkLoginIframe: false,
-        })
+        await initKeycloakOnce(onLoad)
+        interval = window.setInterval(() => {
+          void safeUpdateToken(keycloak).then(syncStateFromKeycloak)
+        }, 30_000)
+      } catch (err) {
+        console.error('[auth] Keycloak initialization failed', err)
+        if (!cancelled) {
+          setState((prev) => ({
+            ...prev,
+            isAuthenticated: false,
+            user: null,
+            token: null,
+          }))
+        }
       } finally {
         syncStateFromKeycloak()
-        if (!cancelled) setIsReady(true)
+        if (!cancelled) {
+          setState((prev) => ({ ...prev, authLoading: false }))
+        }
       }
     })()
 
-    const interval = window.setInterval(() => {
-      void safeUpdateToken(keycloak).then(syncStateFromKeycloak)
-    }, 30_000)
-
     return () => {
       cancelled = true
-      window.clearInterval(interval)
+      if (interval) window.clearInterval(interval)
       keycloak.onAuthSuccess = undefined
       keycloak.onAuthRefreshSuccess = undefined
       keycloak.onAuthLogout = undefined
@@ -151,17 +178,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout: async () => {
         await keycloak.logout()
       },
-      hasRole: (role: string) => Boolean(state.user?.roles.includes(role)),
+      hasRole: (role: string) => {
+        const normalized = normalizeRole(role)
+        return Boolean(state.user?.roles.includes(normalized))
+      },
     }
   }, [state])
-
-  if (!isReady) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="text-sm text-slate-600">Initializing session…</div>
-      </div>
-    )
-  }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }

@@ -5,7 +5,7 @@ export default function Home() {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-semibold text-slate-900">Welcome</h1>
-        <p className="mt-1 text-slate-600">Public landing page for EduTest Platform.</p>
+        <p className="mt-1 text-slate-600">Public landing page for TestNode.</p>
       </div>
 
       <div className="flex flex-wrap gap-3">

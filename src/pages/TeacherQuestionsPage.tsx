@@ -36,6 +36,7 @@ export default function TeacherQuestionsPage() {
   const [appliedTags, setAppliedTags] = useState<string[]>([])
   const [appliedDifficulty, setAppliedDifficulty] = useState<number | undefined>(undefined)
 
+  const [showForm, setShowForm] = useState(false)
   const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null)
   const [form, setForm] = useState<QuestionFormState>(defaultForm)
   const [formError, setFormError] = useState<string | null>(null)
@@ -53,9 +54,9 @@ export default function TeacherQuestionsPage() {
     onSuccess: () => {
       setFormSuccess(editingQuestionId ? 'Question updated.' : 'Question created.')
       setFormError(null)
-      setFilterError(null)
       setEditingQuestionId(null)
       setForm(defaultForm)
+      setShowForm(false)
       void questionsQuery.refetch()
     },
     onError: (err: unknown) => {
@@ -71,9 +72,16 @@ export default function TeacherQuestionsPage() {
     },
   })
 
+  const questionRows = useMemo(() => questionsQuery.data ?? [], [questionsQuery.data])
   const isEditing = Boolean(editingQuestionId)
 
-  const questionRows = useMemo(() => questionsQuery.data ?? [], [questionsQuery.data])
+  function startCreate() {
+    setEditingQuestionId(null)
+    setForm(defaultForm)
+    setFormError(null)
+    setFormSuccess(null)
+    setShowForm(true)
+  }
 
   function startEdit(question: CmsQuestionResponse) {
     setEditingQuestionId(question.id)
@@ -91,43 +99,29 @@ export default function TeacherQuestionsPage() {
           : [{ text: '', isCorrect: false }],
       correctAnswer: '',
     })
+    setShowForm(true)
   }
 
   function resetForm() {
     setEditingQuestionId(null)
     setForm(defaultForm)
     setFormError(null)
-    setFilterError(null)
     setFormSuccess(null)
+    setShowForm(false)
   }
 
   function validateAndBuildPayload(): UpsertQuestionRequest | null {
     const difficulty = Number(form.difficulty)
-    if (!form.title.trim()) {
-      setFormError('Title is required.')
-      return null
-    }
-    if (!form.content.trim()) {
-      setFormError('Content is required.')
-      return null
-    }
-    if (Number.isNaN(difficulty) || difficulty < 0) {
-      setFormError('Difficulty must be a number >= 0.')
-      return null
-    }
+    if (!form.title.trim()) return setFormError('Title is required.'), null
+    if (!form.content.trim()) return setFormError('Content is required.'), null
+    if (Number.isNaN(difficulty) || difficulty < 0) return setFormError('Difficulty must be a number >= 0.'), null
 
     const tags = parseTags(form.tagsInput)
 
     if (form.type === 'CHOICE') {
       const validOptions = form.options.map((o) => ({ ...o, text: o.text.trim() })).filter((o) => o.text)
-      if (validOptions.length < 1) {
-        setFormError('CHOICE question requires at least one option with text.')
-        return null
-      }
-      if (!validOptions.some((option) => option.isCorrect)) {
-        setFormError('CHOICE question requires at least one correct option.')
-        return null
-      }
+      if (validOptions.length < 1) return setFormError('CHOICE question requires at least one option with text.'), null
+      if (!validOptions.some((option) => option.isCorrect)) return setFormError('CHOICE question requires at least one correct option.'), null
 
       return {
         type: 'CHOICE',
@@ -139,10 +133,7 @@ export default function TeacherQuestionsPage() {
       }
     }
 
-    if (!form.correctAnswer.trim()) {
-      setFormError('OPEN question requires a correct answer.')
-      return null
-    }
+    if (!form.correctAnswer.trim()) return setFormError('OPEN question requires a correct answer.'), null
 
     return {
       type: 'OPEN',
@@ -156,26 +147,19 @@ export default function TeacherQuestionsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Teacher Question Bank</h1>
-        <p className="mt-1 text-slate-600">Manage question templates used in tests.</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold text-slate-900">Teacher Question Bank</h1>
+          <p className="mt-1 text-slate-600">Manage question templates used in tests.</p>
+        </div>
+        <button type="button" onClick={startCreate} className="inline-flex items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800">Create question</button>
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
         <div className="text-sm font-semibold text-slate-900">Filters</div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <input
-            value={tagsFilterInput}
-            onChange={(e) => setTagsFilterInput(e.target.value)}
-            placeholder="Tags (comma-separated)"
-            className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
-          />
-          <input
-            value={difficultyFilterInput}
-            onChange={(e) => setDifficultyFilterInput(e.target.value)}
-            placeholder="Difficulty"
-            className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
-          />
+          <input value={tagsFilterInput} onChange={(e) => setTagsFilterInput(e.target.value)} placeholder="Tags (comma-separated)" className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900" />
+          <input value={difficultyFilterInput} onChange={(e) => setDifficultyFilterInput(e.target.value)} placeholder="Difficulty" className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900" />
         </div>
         <div className="flex flex-wrap gap-2">
           <button
@@ -209,181 +193,14 @@ export default function TeacherQuestionsPage() {
             Clear filters
           </button>
         </div>
-      </div>
-
-      <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          <div className="text-sm font-semibold text-slate-900">{isEditing ? 'Edit Question' : 'Create Question'}</div>
-          {isEditing && (
-            <button
-              type="button"
-              onClick={resetForm}
-              className="text-sm font-medium text-slate-700 underline"
-            >
-              Cancel edit
-            </button>
-          )}
-        </div>
-
-        {isEditing && (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-            Correct answers are not returned by the API and must be re-entered before saving.
-          </div>
-        )}
-
         {filterError && <div className="text-sm text-rose-700">{filterError}</div>}
-        {formError && <div className="text-sm text-rose-700">{formError}</div>}
-        {formSuccess && <div className="text-sm text-emerald-700">{formSuccess}</div>}
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <select
-            value={form.type}
-            onChange={(e) => {
-              const nextType = e.target.value as QuestionType
-              setForm((prev) => ({
-                ...prev,
-                type: nextType,
-                options: nextType === 'CHOICE' ? prev.options : [{ text: '', isCorrect: false }],
-                correctAnswer: nextType === 'OPEN' ? prev.correctAnswer : '',
-              }))
-            }}
-            className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
-          >
-            <option value="CHOICE">CHOICE</option>
-            <option value="OPEN">OPEN</option>
-          </select>
-          <input
-            value={form.difficulty}
-            onChange={(e) => setForm((prev) => ({ ...prev, difficulty: e.target.value }))}
-            placeholder="Difficulty"
-            className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
-          />
-        </div>
-
-        <input
-          value={form.title}
-          onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))}
-          placeholder="Title"
-          className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
-        />
-
-        <textarea
-          value={form.content}
-          onChange={(e) => setForm((prev) => ({ ...prev, content: e.target.value }))}
-          rows={4}
-          placeholder="Content"
-          className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
-        />
-
-        <input
-          value={form.tagsInput}
-          onChange={(e) => setForm((prev) => ({ ...prev, tagsInput: e.target.value }))}
-          placeholder="Tags (comma-separated)"
-          className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
-        />
-
-        {form.type === 'CHOICE' ? (
-          <div className="space-y-2">
-            <div className="text-sm font-medium text-slate-700">Options</div>
-            {form.options.map((option, idx) => (
-              <div key={`opt-${idx}`} className="flex items-center gap-2">
-                <input
-                  value={option.text}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      options: prev.options.map((o, i) =>
-                        i === idx ? { ...o, text: e.target.value } : o,
-                      ),
-                    }))
-                  }
-                  placeholder={`Option ${idx + 1}`}
-                  className="flex-1 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
-                />
-                <label className="inline-flex items-center gap-1 text-sm text-slate-700">
-                  <input
-                    type="checkbox"
-                    checked={option.isCorrect}
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        options: prev.options.map((o, i) =>
-                          i === idx ? { ...o, isCorrect: e.target.checked } : o,
-                        ),
-                      }))
-                    }
-                  />
-                  Correct
-                </label>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setForm((prev) => ({
-                      ...prev,
-                      options: prev.options.filter((_, i) => i !== idx),
-                    }))
-                  }
-                  className="rounded-md border border-slate-200 px-2 py-1 text-sm text-slate-700"
-                >
-                  Remove
-                </button>
-              </div>
-            ))}
-            <button
-              type="button"
-              onClick={() =>
-                setForm((prev) => ({
-                  ...prev,
-                  options: [...prev.options, { text: '', isCorrect: false }],
-                }))
-              }
-              className="inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 hover:bg-slate-50"
-            >
-              Add option
-            </button>
-          </div>
-        ) : (
-          <input
-            value={form.correctAnswer}
-            onChange={(e) => setForm((prev) => ({ ...prev, correctAnswer: e.target.value }))}
-            placeholder="Correct answer"
-            className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
-          />
-        )}
-
-        <button
-          type="button"
-          disabled={saveMutation.isPending}
-          onClick={() => {
-            setFormError(null)
-            setFormSuccess(null)
-            const payload = validateAndBuildPayload()
-            if (!payload) return
-            saveMutation.mutate({ id: editingQuestionId, data: payload })
-          }}
-          className="inline-flex items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
-        >
-          {saveMutation.isPending ? 'Saving…' : isEditing ? 'Update question' : 'Create question'}
-        </button>
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="text-sm font-semibold text-slate-900">Questions</div>
-
         {questionsQuery.isLoading && <div className="py-6 text-sm text-slate-600">Loading questions…</div>}
-
-        {questionsQuery.isError && (
-          <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-4">
-            <div className="text-sm font-medium text-rose-800">Failed to load questions</div>
-            <div className="mt-1 text-sm text-rose-700">
-              {questionsQuery.error instanceof Error ? questionsQuery.error.message : 'Request failed.'}
-            </div>
-          </div>
-        )}
-
-        {questionsQuery.isSuccess && questionRows.length === 0 && (
-          <div className="py-6 text-sm text-slate-600">No questions found.</div>
-        )}
+        {questionsQuery.isError && <div className="mt-3 text-sm text-rose-700">{questionsQuery.error instanceof Error ? questionsQuery.error.message : 'Failed to load questions.'}</div>}
+        {questionsQuery.isSuccess && questionRows.length === 0 && <div className="py-6 text-sm text-slate-600">No questions found.</div>}
 
         {questionsQuery.isSuccess && questionRows.length > 0 && (
           <div className="mt-3 space-y-3">
@@ -393,15 +210,15 @@ export default function TeacherQuestionsPage() {
                   <div>
                     <div className="text-sm font-semibold text-slate-900">{question.title}</div>
                     <div className="mt-1 text-xs text-slate-600">{question.type}</div>
+                    <div className="mt-2 text-sm text-slate-700">{question.content}</div>
+                    <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-600">
+                      <span>Difficulty: {question.difficulty}</span>
+                      <span>Created: {question.createdAt || '—'}</span>
+                      <span>Tags: {question.tags.length ? question.tags.join(', ') : '—'}</span>
+                    </div>
                   </div>
                   <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => startEdit(question)}
-                      className="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-900 hover:bg-slate-50"
-                    >
-                      Edit
-                    </button>
+                    <button type="button" onClick={() => startEdit(question)} className="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-900 hover:bg-slate-50">Edit</button>
                     <button
                       type="button"
                       disabled={deleteMutation.isPending}
@@ -415,17 +232,63 @@ export default function TeacherQuestionsPage() {
                     </button>
                   </div>
                 </div>
-                <div className="mt-2 text-sm text-slate-700">{question.content}</div>
-                <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-600">
-                  <span>Difficulty: {question.difficulty}</span>
-                  <span>Created: {question.createdAt || '—'}</span>
-                  <span>Tags: {question.tags.length ? question.tags.join(', ') : '—'}</span>
-                </div>
               </div>
             ))}
           </div>
         )}
       </div>
+
+      {showForm && (
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="text-sm font-semibold text-slate-900">{isEditing ? 'Edit Question' : 'Create Question'}</div>
+            <button type="button" onClick={resetForm} className="text-sm font-medium text-slate-700 underline">Close</button>
+          </div>
+
+          {isEditing && <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">Correct answers are not returned by the API and must be re-entered before saving.</div>}
+          {formError && <div className="text-sm text-rose-700">{formError}</div>}
+          {formSuccess && <div className="text-sm text-emerald-700">{formSuccess}</div>}
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <select value={form.type} onChange={(e) => {
+              const nextType = e.target.value as QuestionType
+              setForm((prev) => ({ ...prev, type: nextType, options: nextType === 'CHOICE' ? prev.options : [{ text: '', isCorrect: false }], correctAnswer: nextType === 'OPEN' ? prev.correctAnswer : '' }))
+            }} className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900">
+              <option value="CHOICE">CHOICE</option>
+              <option value="OPEN">OPEN</option>
+            </select>
+            <input value={form.difficulty} onChange={(e) => setForm((prev) => ({ ...prev, difficulty: e.target.value }))} placeholder="Difficulty" className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900" />
+          </div>
+
+          <input value={form.title} onChange={(e) => setForm((prev) => ({ ...prev, title: e.target.value }))} placeholder="Title" className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900" />
+          <textarea value={form.content} onChange={(e) => setForm((prev) => ({ ...prev, content: e.target.value }))} rows={4} placeholder="Content" className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900" />
+          <input value={form.tagsInput} onChange={(e) => setForm((prev) => ({ ...prev, tagsInput: e.target.value }))} placeholder="Tags (comma-separated)" className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900" />
+
+          {form.type === 'CHOICE' ? (
+            <div className="space-y-2">
+              <div className="text-sm font-medium text-slate-700">Options</div>
+              {form.options.map((option, idx) => (
+                <div key={`opt-${idx}`} className="flex items-center gap-2">
+                  <input value={option.text} onChange={(e) => setForm((prev) => ({ ...prev, options: prev.options.map((o, i) => i === idx ? { ...o, text: e.target.value } : o) }))} placeholder={`Option ${idx + 1}`} className="flex-1 rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900" />
+                  <label className="inline-flex items-center gap-1 text-sm text-slate-700"><input type="checkbox" checked={option.isCorrect} onChange={(e) => setForm((prev) => ({ ...prev, options: prev.options.map((o, i) => i === idx ? { ...o, isCorrect: e.target.checked } : o) }))} />Correct</label>
+                  <button type="button" onClick={() => setForm((prev) => ({ ...prev, options: prev.options.filter((_, i) => i !== idx) }))} className="rounded-md border border-slate-200 px-2 py-1 text-sm text-slate-700">Remove</button>
+                </div>
+              ))}
+              <button type="button" onClick={() => setForm((prev) => ({ ...prev, options: [...prev.options, { text: '', isCorrect: false }] }))} className="inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 hover:bg-slate-50">Add option</button>
+            </div>
+          ) : (
+            <input value={form.correctAnswer} onChange={(e) => setForm((prev) => ({ ...prev, correctAnswer: e.target.value }))} placeholder="Correct answer" className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900" />
+          )}
+
+          <button type="button" disabled={saveMutation.isPending} onClick={() => {
+            setFormError(null)
+            setFormSuccess(null)
+            const payload = validateAndBuildPayload()
+            if (!payload) return
+            saveMutation.mutate({ id: editingQuestionId, data: payload })
+          }} className="inline-flex items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50">{saveMutation.isPending ? 'Saving…' : isEditing ? 'Update question' : 'Create question'}</button>
+        </div>
+      )}
     </div>
   )
 }
