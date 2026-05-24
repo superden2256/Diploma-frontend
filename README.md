@@ -71,3 +71,34 @@ export default defineConfig([
   },
 ])
 ```
+
+## Docker (Production)
+
+This frontend is built with Vite, so `VITE_*` values are compiled at build time.
+
+### Build
+
+```bash
+docker build \
+  -t testnode-frontend \
+  --build-arg VITE_API_GATEWAY_URL=https://your-gateway.example.com/api/v1 \
+  --build-arg VITE_KEYCLOAK_URL=https://your-keycloak.example.com \
+  --build-arg VITE_KEYCLOAK_REALM=auth-realm \
+  --build-arg VITE_KEYCLOAK_CLIENT_ID=web-client \
+  --build-arg VITE_KEYCLOAK_ON_LOAD=check-sso \
+  .
+```
+
+### Run
+
+```bash
+docker run --rm -p 3000:80 testnode-frontend
+```
+
+### Notes
+
+- SPA refresh is supported in nginx via `try_files $uri $uri/ /index.html;`.
+- Routes like `/dashboard`, `/teacher/questions`, `/admin/import`, and `/tests/:testId` work after browser refresh.
+- API calls are sent to `VITE_API_GATEWAY_URL` baked into the image during build.
+- If you do not set `VITE_API_GATEWAY_URL`, the app fallback is `http://localhost:8080/api/v1` (development default), which is not suitable for production.
+- This Docker image serves static assets only; `/api/v1` routing must be handled by your API gateway or external reverse proxy.

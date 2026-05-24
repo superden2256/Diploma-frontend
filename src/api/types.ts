@@ -147,6 +147,18 @@ export interface GradeManualCheckResponse {
   teacherComment: string | null
 }
 
+export interface StudentResultResponse {
+  id: string
+  userId: string
+  testId: string
+  totalScore: number | null
+  status: string
+  finishedAt: string
+  finalGrade: string | null
+  teacherComment: string | null
+  testTitle?: string
+}
+
 export interface TestAnalyticsResponse {
   testId: string
   overview: {
