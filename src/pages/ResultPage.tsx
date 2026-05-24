@@ -20,6 +20,11 @@ export default function ResultPage() {
           {!result ? (
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800">
               Result data is not available on this page load.
+              <div className="mt-3">
+                <Link to="/dashboard" className="font-medium underline">
+                  Return to Dashboard
+                </Link>
+              </div>
             </div>
           ) : (
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-6 text-center">

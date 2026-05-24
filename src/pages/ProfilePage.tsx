@@ -57,6 +57,8 @@ export default function ProfilePage() {
 
   const [specialty, setSpecialty] = useState('')
   const [bio, setBio] = useState('')
+  const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null)
+  const [saveErrorMessage, setSaveErrorMessage] = useState<string | null>(null)
   const formInitialized = useRef(false)
 
   useEffect(() => {
@@ -71,11 +73,12 @@ export default function ProfilePage() {
     mutationFn: (data: UpdateUserProfileRequest) => updateUserProfile(data),
     onSuccess: (updated) => {
       queryClient.setQueryData(['userProfile'], updated)
-      alert('Profile updated successfully.')
+      setSaveSuccessMessage('Profile updated successfully.')
+      setSaveErrorMessage(null)
     },
     onError: (err: unknown) => {
-      const message = err instanceof Error ? err.message : 'Update failed.'
-      alert(message)
+      setSaveSuccessMessage(null)
+      setSaveErrorMessage(err instanceof Error ? err.message : 'Could not update profile.')
     },
   })
 
@@ -86,6 +89,9 @@ export default function ProfilePage() {
       email: profile?.email ?? '—',
       firstName: profile?.firstName ?? '—',
       lastName: profile?.lastName ?? '—',
+      username: profile?.username ?? '—',
+      groupName: profile?.groupName ?? '—',
+      department: profile?.department ?? '—',
     }
   }, [profile])
 
@@ -139,6 +145,21 @@ export default function ProfilePage() {
                     label="Last Name"
                     value={readOnlyItems.lastName}
                   />
+                  <FieldRow
+                    icon={<UserIcon className="h-4 w-4" />}
+                    label="Username"
+                    value={readOnlyItems.username}
+                  />
+                  <FieldRow
+                    icon={<UserIcon className="h-4 w-4" />}
+                    label="Group"
+                    value={readOnlyItems.groupName}
+                  />
+                  <FieldRow
+                    icon={<UserIcon className="h-4 w-4" />}
+                    label="Department"
+                    value={readOnlyItems.department}
+                  />
                 </div>
               </section>
 
@@ -150,6 +171,8 @@ export default function ProfilePage() {
                   className="mt-4 space-y-4"
                   onSubmit={(e) => {
                     e.preventDefault()
+                    setSaveSuccessMessage(null)
+                    setSaveErrorMessage(null)
                     updateMutation.mutate({
                       specialty: specialty.trim() || null,
                       bio: bio.trim() || null,
@@ -191,11 +214,14 @@ export default function ProfilePage() {
                     >
                       {isSaving ? 'Saving…' : 'Save changes'}
                     </button>
-                    {updateMutation.isError && (
-                      <div className="text-sm text-rose-700">Could not update profile.</div>
-                    )}
+                    {saveErrorMessage && <div className="text-sm text-rose-700">{saveErrorMessage}</div>}
                   </div>
                 </form>
+                {saveSuccessMessage && (
+                  <div className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-700">
+                    {saveSuccessMessage}
+                  </div>
+                )}
               </section>
             </div>
           )}

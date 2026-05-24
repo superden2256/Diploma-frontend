@@ -1,5 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useMemo, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { getTests } from '../api/testsService'
 
@@ -12,22 +11,12 @@ function Spinner() {
 }
 
 export default function Dashboard() {
-  const [page, setPage] = useState(0)
-  const pageSize = 9
-
   const testsQuery = useQuery({
-    queryKey: ['tests', page, pageSize],
-    queryFn: () => getTests({ page, size: pageSize }),
-    placeholderData: keepPreviousData,
+    queryKey: ['tests', 0, 10],
+    queryFn: () => getTests({ page: 0, size: 10 }),
   })
 
   const pageData = testsQuery.data
-  const totalPages = pageData?.totalPages ?? 1
-  const isLastPage = useMemo(() => {
-    if (!pageData) return false
-    if (typeof pageData.last === 'boolean') return pageData.last
-    return page >= Math.max(0, totalPages - 1)
-  }, [page, pageData, totalPages])
 
   return (
     <div className="space-y-6">
@@ -68,9 +57,18 @@ export default function Dashboard() {
                 <div key={test.id} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
                   <div className="min-w-0">
                     <div className="truncate text-base font-semibold text-slate-900">{test.title}</div>
+                    <p className="mt-2 line-clamp-2 text-sm text-slate-600">
+                      {test.description ?? 'No description provided.'}
+                    </p>
                     <div className="mt-2 flex flex-wrap gap-2">
                       <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
-                        {test.questions?.length ?? test.questionIds.length} questions
+                        {test.questionIds.length} questions
+                      </span>
+                      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+                        Time limit: {test.timeLimit} min
+                      </span>
+                      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+                        Pass score: {test.passingScore}
                       </span>
                     </div>
                   </div>
@@ -86,32 +84,6 @@ export default function Dashboard() {
                 </div>
               ))
             )}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-            <button
-              type="button"
-              onClick={() => setPage((p) => Math.max(0, p - 1))}
-              disabled={page === 0}
-              className="inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-900 hover:bg-slate-50 disabled:opacity-50"
-            >
-              Previous
-            </button>
-
-            <div className="text-sm text-slate-600">
-              Page <span className="font-medium text-slate-900">{page + 1}</span> of{' '}
-              <span className="font-medium text-slate-900">{totalPages}</span>
-              {testsQuery.isFetching && <span className="ml-2 text-slate-500">Loading…</span>}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setPage((p) => p + 1)}
-              disabled={isLastPage}
-              className="inline-flex items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
-            >
-              Next
-            </button>
           </div>
         </>
       )}
