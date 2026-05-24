@@ -1,13 +1,61 @@
-import { Outlet } from 'react-router-dom'
+import { History, LayoutDashboard, User } from 'lucide-react'
+import { NavLink, Outlet } from 'react-router-dom'
 import Navbar from '../layout/Navbar'
 
 export default function MainLayout() {
   return (
     <div className="min-h-screen bg-slate-50">
       <Navbar />
-      <main className="mx-auto max-w-6xl px-4 py-6">
-        <Outlet />
-      </main>
+      <div className="mx-auto flex max-w-6xl gap-6 px-4 py-6">
+        <aside className="hidden w-56 shrink-0 md:block">
+          <div className="rounded-xl border border-slate-200 bg-white p-2 shadow-sm">
+            <nav className="flex flex-col gap-1">
+              <NavLink
+                to="/dashboard"
+                className={({ isActive }) =>
+                  [
+                    'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium',
+                    isActive ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50',
+                  ].join(' ')
+                }
+              >
+                <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                Dashboard
+              </NavLink>
+
+              <NavLink
+                to="/profile"
+                className={({ isActive }) =>
+                  [
+                    'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium',
+                    isActive ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50',
+                  ].join(' ')
+                }
+              >
+                <User className="h-4 w-4" aria-hidden="true" />
+                My Profile
+              </NavLink>
+
+              <NavLink
+                to="/history"
+                className={({ isActive }) =>
+                  [
+                    'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium',
+                    isActive ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50',
+                  ].join(' ')
+                }
+              >
+                <History className="h-4 w-4" aria-hidden="true" />
+                History
+              </NavLink>
+            </nav>
+          </div>
+        </aside>
+
+        <main className="min-w-0 flex-1">
+          <Outlet />
+        </main>
+      </div>
     </div>
   )
 }
