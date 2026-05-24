@@ -1,6 +1,7 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import ProtectedRoute from './components/ProtectedRoute'
 import MainLayout from './components/layouts/MainLayout'
+import AdminImportPage from './pages/AdminImportPage'
 import Dashboard from './pages/Dashboard'
 import ExamPlayer from './pages/ExamPlayer'
 import HistoryPage from './pages/HistoryPage'
@@ -25,10 +26,17 @@ export default function App() {
             <Route path="/history" element={<HistoryPage />} />
             <Route path="/tests/:testId" element={<ExamPlayer />} />
             <Route path="/attempts/:attemptId/result" element={<ResultPage />} />
-            <Route path="/teacher/questions" element={<TeacherQuestionsPage />} />
-            <Route path="/teacher/tests" element={<TeacherTestsPage />} />
-            <Route path="/teacher/manual-checks" element={<TeacherManualChecksPage />} />
-            <Route path="/teacher/analytics" element={<TeacherAnalyticsPage />} />
+
+            <Route element={<ProtectedRoute allowedRoles={['TEACHER', 'ADMIN']} />}>
+              <Route path="/teacher/questions" element={<TeacherQuestionsPage />} />
+              <Route path="/teacher/tests" element={<TeacherTestsPage />} />
+              <Route path="/teacher/manual-checks" element={<TeacherManualChecksPage />} />
+              <Route path="/teacher/analytics" element={<TeacherAnalyticsPage />} />
+            </Route>
+
+            <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
+              <Route path="/admin/import" element={<AdminImportPage />} />
+            </Route>
           </Route>
         </Route>
       </Routes>

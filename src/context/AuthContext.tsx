@@ -23,6 +23,7 @@ export interface AuthState {
 export interface AuthContextValue extends AuthState {
   login: () => Promise<void>
   logout: () => Promise<void>
+  hasRole: (role: string) => boolean
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
@@ -150,6 +151,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       logout: async () => {
         await keycloak.logout()
       },
+      hasRole: (role: string) => Boolean(state.user?.roles.includes(role)),
     }
   }, [state])
 

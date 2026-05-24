@@ -210,6 +210,14 @@ export default function ExamPlayer() {
   }, [attemptId])
 
   useEffect(() => {
+    return () => {
+      Object.values(openAnswerTimersRef.current).forEach((timerId) => {
+        window.clearTimeout(timerId)
+      })
+    }
+  }, [])
+
+  useEffect(() => {
     if (!resolvedTestId) return
 
     let cancelled = false

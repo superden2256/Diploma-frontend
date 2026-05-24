@@ -39,6 +39,7 @@ export default function TeacherQuestionsPage() {
   const [editingQuestionId, setEditingQuestionId] = useState<string | null>(null)
   const [form, setForm] = useState<QuestionFormState>(defaultForm)
   const [formError, setFormError] = useState<string | null>(null)
+  const [filterError, setFilterError] = useState<string | null>(null)
   const [formSuccess, setFormSuccess] = useState<string | null>(null)
 
   const questionsQuery = useQuery({
@@ -52,6 +53,7 @@ export default function TeacherQuestionsPage() {
     onSuccess: () => {
       setFormSuccess(editingQuestionId ? 'Question updated.' : 'Question created.')
       setFormError(null)
+      setFilterError(null)
       setEditingQuestionId(null)
       setForm(defaultForm)
       void questionsQuery.refetch()
@@ -95,6 +97,7 @@ export default function TeacherQuestionsPage() {
     setEditingQuestionId(null)
     setForm(defaultForm)
     setFormError(null)
+    setFilterError(null)
     setFormSuccess(null)
   }
 
@@ -119,6 +122,10 @@ export default function TeacherQuestionsPage() {
       const validOptions = form.options.map((o) => ({ ...o, text: o.text.trim() })).filter((o) => o.text)
       if (validOptions.length < 1) {
         setFormError('CHOICE question requires at least one option with text.')
+        return null
+      }
+      if (!validOptions.some((option) => option.isCorrect)) {
+        setFormError('CHOICE question requires at least one correct option.')
         return null
       }
 
@@ -177,10 +184,10 @@ export default function TeacherQuestionsPage() {
               const parsed = parseTags(tagsFilterInput)
               const difficulty = difficultyFilterInput.trim() ? Number(difficultyFilterInput) : undefined
               if (difficultyFilterInput.trim() && Number.isNaN(difficulty)) {
-                setFormError('Difficulty filter must be a number.')
+                setFilterError('Difficulty filter must be a number.')
                 return
               }
-              setFormError(null)
+              setFilterError(null)
               setAppliedTags(parsed)
               setAppliedDifficulty(difficulty)
             }}
@@ -195,7 +202,7 @@ export default function TeacherQuestionsPage() {
               setDifficultyFilterInput('')
               setAppliedTags([])
               setAppliedDifficulty(undefined)
-              setFormError(null)
+              setFilterError(null)
             }}
             className="inline-flex items-center justify-center rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 hover:bg-slate-50"
           >
@@ -224,6 +231,7 @@ export default function TeacherQuestionsPage() {
           </div>
         )}
 
+        {filterError && <div className="text-sm text-rose-700">{filterError}</div>}
         {formError && <div className="text-sm text-rose-700">{formError}</div>}
         {formSuccess && <div className="text-sm text-emerald-700">{formSuccess}</div>}
 

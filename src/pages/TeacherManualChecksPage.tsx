@@ -22,6 +22,7 @@ export default function TeacherManualChecksPage() {
   const [drafts, setDrafts] = useState<Record<number, GradeDraft>>({})
   const [errorById, setErrorById] = useState<Record<number, string | null>>({})
   const [successById, setSuccessById] = useState<Record<number, string | null>>({})
+  const [submittingCheckId, setSubmittingCheckId] = useState<number | null>(null)
 
   const checksQuery = useQuery({
     queryKey: ['manualChecksPending'],
@@ -50,6 +51,7 @@ export default function TeacherManualChecksPage() {
       const id = variables.checkId
       setSuccessById((prev) => ({ ...prev, [id]: 'Grade submitted.' }))
       setErrorById((prev) => ({ ...prev, [id]: null }))
+      setSubmittingCheckId(null)
       void checksQuery.refetch()
     },
     onError: (err: unknown, variables) => {
@@ -57,6 +59,7 @@ export default function TeacherManualChecksPage() {
       const message = err instanceof Error ? err.message : 'Failed to submit grade.'
       setErrorById((prev) => ({ ...prev, [id]: message }))
       setSuccessById((prev) => ({ ...prev, [id]: null }))
+      setSubmittingCheckId(null)
     },
   })
 
@@ -153,7 +156,7 @@ export default function TeacherManualChecksPage() {
 
                     <button
                       type="button"
-                      disabled={gradeMutation.isPending}
+                      disabled={submittingCheckId === item.id}
                       onClick={() => {
                         const parsed = Number(draft.pointsAwarded)
                         if (!draft.pointsAwarded.trim()) {
@@ -171,6 +174,7 @@ export default function TeacherManualChecksPage() {
 
                         setErrorById((prev) => ({ ...prev, [item.id]: null }))
                         setSuccessById((prev) => ({ ...prev, [item.id]: null }))
+                        setSubmittingCheckId(item.id)
                         gradeMutation.mutate({
                           checkId: item.id,
                           pointsAwarded: parsed,
@@ -179,7 +183,7 @@ export default function TeacherManualChecksPage() {
                       }}
                       className="inline-flex items-center justify-center rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
                     >
-                      {gradeMutation.isPending ? 'Submitting…' : 'Submit grade'}
+                      {submittingCheckId === item.id ? 'Submitting…' : 'Submit grade'}
                     </button>
                   </div>
                 </div>

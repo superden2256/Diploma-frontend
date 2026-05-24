@@ -1,10 +1,15 @@
 import { useEffect, useRef } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
-export default function ProtectedRoute() {
-  const { isAuthenticated, login } = useAuth()
+type ProtectedRouteProps = {
+  allowedRoles?: string[]
+}
+
+export default function ProtectedRoute({ allowedRoles }: ProtectedRouteProps) {
+  const { isAuthenticated, login, user } = useAuth()
   const loginStartedRef = useRef(false)
+  const location = useLocation()
 
   useEffect(() => {
     if (isAuthenticated) return
@@ -19,6 +24,14 @@ export default function ProtectedRoute() {
         <div className="text-sm text-slate-600">Redirecting to login…</div>
       </div>
     )
+  }
+
+  if (allowedRoles && allowedRoles.length > 0) {
+    const roles = user?.roles ?? []
+    const isAllowed = allowedRoles.some((role) => roles.includes(role))
+    if (!isAllowed) {
+      return <Navigate to="/dashboard" replace state={{ from: location.pathname }} />
+    }
   }
 
   return <Outlet />
