@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 
 export default function Navbar() {
   const { isAuthenticated, user, login, logout } = useAuth()
+  const isTeacher = Boolean(user?.roles.includes('TEACHER'))
 
   return (
     <header className="border-b border-slate-200 bg-white">
@@ -22,6 +23,16 @@ export default function Navbar() {
             <Link to="/profile" className="hover:text-slate-900">
               Profile
             </Link>
+            {isTeacher && (
+              <>
+                <Link to="/teacher/questions" className="hover:text-slate-900">
+                  Teacher Questions
+                </Link>
+                <Link to="/teacher/tests" className="hover:text-slate-900">
+                  Teacher Tests
+                </Link>
+              </>
+            )}
           </nav>
         </div>
 

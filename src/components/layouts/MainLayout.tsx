@@ -1,8 +1,12 @@
 import { History, LayoutDashboard, User } from 'lucide-react'
 import { NavLink, Outlet } from 'react-router-dom'
+import { useAuth } from '../../context/AuthContext'
 import Navbar from '../layout/Navbar'
 
 export default function MainLayout() {
+  const { user } = useAuth()
+  const isTeacher = Boolean(user?.roles.includes('TEACHER'))
+
   return (
     <div className="min-h-screen bg-slate-50">
       <Navbar />
@@ -48,6 +52,36 @@ export default function MainLayout() {
                 <History className="h-4 w-4" aria-hidden="true" />
                 History
               </NavLink>
+
+              {isTeacher && (
+                <>
+                  <NavLink
+                    to="/teacher/questions"
+                    className={({ isActive }) =>
+                      [
+                        'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium',
+                        isActive ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50',
+                      ].join(' ')
+                    }
+                  >
+                    <History className="h-4 w-4" aria-hidden="true" />
+                    Teacher Questions
+                  </NavLink>
+
+                  <NavLink
+                    to="/teacher/tests"
+                    className={({ isActive }) =>
+                      [
+                        'flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium',
+                        isActive ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-50',
+                      ].join(' ')
+                    }
+                  >
+                    <LayoutDashboard className="h-4 w-4" aria-hidden="true" />
+                    Teacher Tests
+                  </NavLink>
+                </>
+              )}
             </nav>
           </div>
         </aside>
